@@ -24,9 +24,21 @@ const dbInit = {
 		await this.v3_4DB(c);
 		await this.v3_5DB(c);
 		await this.v3_6DB(c);
+		await this.v3_7DB(c);
 		await userService.initAdmin(c);
 		await settingService.refresh(c);
 		return c.text('success');
+	},
+
+	async v3_7DB(c) {
+		const legacyNoticeContent = 'This project is for learning and communication only. Illegal use is prohibited.<br>Please comply with local laws. The author assumes no legal liability.' +
+			'<br><br>' +
+			'本项目仅供学习交流，禁止用于违法业务。<br>请遵守当地法规，作者不承担任何法律责任。';
+
+		await c.env.db.prepare(`
+			UPDATE setting SET notice_content = '', notice = 1
+			WHERE notice_content = ?
+		`).bind(legacyNoticeContent).run();
 	},
 
 	async v3_6DB(c) {
@@ -261,10 +273,6 @@ const dbInit = {
 
 	// 2.0 及之前：最终表结构一次 batch 建好，不再逐步 ALTER
 	async intDB(c) {
-		const noticeContent = 'This project is for learning and communication only. Illegal use is prohibited.<br>Please comply with local laws. The author assumes no legal liability.' +
-			'<br><br>' +
-			'本项目仅供学习交流，禁止用于违法业务。<br>请遵守当地法规，作者不承担任何法律责任。';
-
 		try {
 			await c.env.db.batch([
 				c.env.db.prepare(`
@@ -469,10 +477,10 @@ const dbInit = {
 						'{}', 0, 0.90,
 						'', '', 1, '', 1, '', 0,
 						1, 1, 1,
-						'Cloud Mail', ?, 'none', 0, 0, 'top-right', 340, 0, 1,
+						'Cloud Mail', '', 'none', 0, 0, 'top-right', 340, 1, 1,
 						0, '', '', '', '', ''
 					WHERE NOT EXISTS (SELECT 1 FROM setting)
-				`).bind(noticeContent),
+				`),
 				c.env.db.prepare(`
 					INSERT OR IGNORE INTO perm (perm_id, name, perm_key, pid, type, sort) VALUES
 					(1, '邮件', NULL, 0, 0, 0),
